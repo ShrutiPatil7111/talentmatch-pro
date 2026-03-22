@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Create Request — TalentMatch Pro</title>
+  <link rel="stylesheet" href="/frontend/css/style.css" />
+</head>
+<body>
+
+<div class="layout">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">🎯</div>
+      <h2>TalentMatch</h2>
+      <p>Pro — Internal Hiring</p>
+    </div>
+    <nav class="nav-section">
+      <div class="nav-label">Overview</div>
+      <a href="/" class="nav-link"><span class="nav-icon">📊</span><span>Dashboard</span></a>
+    </nav>
+    <nav class="nav-section">
+      <div class="nav-label">Project Manager</div>
+      <a href="create-request.html" class="nav-link active"><span class="nav-icon">➕</span><span>New Request</span></a>
+      <a href="requests.html" class="nav-link"><span class="nav-icon">📋</span><span>All Requests</span></a>
+    </nav>
+    <nav class="nav-section">
+      <div class="nav-label">RMG Team</div>
+      <a href="candidates.html" class="nav-link"><span class="nav-icon">👥</span><span>Candidates</span></a>
+      <a href="add-candidate.html" class="nav-link"><span class="nav-icon">🧑‍💼</span><span>Add Candidate</span></a>
+    </nav>
+    <nav class="nav-section">
+      <div class="nav-label">Matching</div>
+      <a href="match.html" class="nav-link"><span class="nav-icon">🔍</span><span>Find Matches</span></a>
+      <a href="selections.html" class="nav-link"><span class="nav-icon">✅</span><span>Selections</span></a>
+    </nav>
+  </aside>
+
+  <!-- Main -->
+  <div class="main">
+    <div class="topbar">
+      <div>
+        <div class="topbar-title">Create Resource Request</div>
+        <div class="topbar-sub">Fill in the details and auto-generate a Job Description</div>
+      </div>
+    </div>
+
+    <div class="page-content">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:start">
+
+        <!-- Request Form -->
+        <div class="card">
+          <div class="card-title">📋 Request Details</div>
+
+          <div class="form-grid">
+            <!-- Project Name -->
+            <div class="form-group full">
+              <label for="project_name">Project Name *</label>
+              <input type="text" id="project_name" placeholder="e.g. Apollo E-Commerce Platform" />
+            </div>
+
+            <!-- Required Role -->
+            <div class="form-group">
+              <label for="required_role">Required Role *</label>
+              <input type="text" id="required_role" placeholder="e.g. Full Stack Developer" />
+            </div>
+
+            <!-- Number of Resources -->
+            <div class="form-group">
+              <label for="num_resources">Number of Resources *</label>
+              <input type="number" id="num_resources" placeholder="e.g. 2" min="1" value="1" />
+            </div>
+
+            <!-- Start Date -->
+            <div class="form-group">
+              <label for="start_date">Start Date *</label>
+              <input type="date" id="start_date" />
+            </div>
+
+            <!-- Project Duration -->
+            <div class="form-group">
+              <label for="project_duration">Project Duration *</label>
+              <input type="text" id="project_duration" placeholder="e.g. 6 months" />
+            </div>
+
+            <!-- Keywords -->
+            <div class="form-group full">
+              <label for="keywords">Keywords / Skills Required *</label>
+              <input type="text" id="keywords" placeholder="e.g. Python, React, Docker, REST API, PostgreSQL" />
+              <span class="text-sm text-muted mt-8">Separate with commas. These are used for AI matching.</span>
+            </div>
+          </div>
+
+          <hr class="divider" />
+
+          <div class="flex gap-8">
+            <!-- Preview JD button -->
+            <button class="btn btn-outline" onclick="previewJD()">👁️ Preview JD</button>
+            <!-- Submit button -->
+            <button class="btn btn-primary" onclick="submitRequest()" id="submit-btn">
+              ➕ Create Request &amp; Generate JD
+            </button>
+          </div>
+        </div>
+
+        <!-- JD Preview Panel -->
+        <div class="card">
+          <div class="card-title">📄 Job Description Preview</div>
+          <div id="jd-preview-box" class="jd-preview" style="min-height:300px">
+            <span style="color:var(--text-muted)">
+Fill in the form and click "Preview JD" or "Create Request" to see the auto-generated Job Description here.
+
+The JD will include:
+  • Role summary
+  • Key responsibilities
+  • Required skills
+  • Tech stack / keywords
+            </span>
+          </div>
+          <div id="jd-actions" style="display:none;margin-top:12px">
+            <a href="match.html" class="btn btn-success btn-sm">🔍 Find Matching Candidates</a>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast-container"></div>
+
+<script src="/frontend/js/utils.js"></script>
+<script>
+// Set today's date as default
+document.getElementById('start_date').valueAsDate = new Date();
+
+function getFormData() {
+  return {
+    project_name: document.getElementById('project_name').value.trim(),
+    required_role: document.getElementById('required_role').value.trim(),
+    project_duration: document.getElementById('project_duration').value.trim(),
+    start_date: document.getElementById('start_date').value,
+    num_resources: parseInt(document.getElementById('num_resources').value) || 1,
+    keywords: document.getElementById('keywords').value.trim(),
+  };
+}
+
+// Preview JD without saving
+async function previewJD() {
+  const data = getFormData();
+  if (!data.required_role || !data.keywords) {
+    showToast('Please fill in Role and Keywords to preview JD', 'error');
+    return;
+  }
+  try {
+    const res = await api.post('/generate-jd', data);
+    document.getElementById('jd-preview-box').textContent = res.job_description;
+  } catch(e) {}
+}
+
+// Submit the full request
+async function submitRequest() {
+  const data = getFormData();
+
+  // Validation
+  const required = ['project_name','required_role','project_duration','start_date','keywords'];
+  for (const f of required) {
+    if (!data[f]) {
+      showToast(`Please fill in: ${f.replace(/_/g,' ')}`, 'error');
+      return;
+    }
+  }
+
+  const btn = document.getElementById('submit-btn');
+  btn.disabled = true;
+  btn.innerHTML = '<div class="spinner"></div> Creating...';
+
+  try {
+    const res = await api.post('/requests', data);
+    document.getElementById('jd-preview-box').textContent = res.job_description;
+    document.getElementById('jd-actions').style.display = 'block';
+    showToast('Request created successfully! 🎉', 'success');
+
+    // Reset form
+    ['project_name','required_role','project_duration','keywords'].forEach(id => {
+      document.getElementById(id).value = '';
+    });
+    document.getElementById('num_resources').value = 1;
+  } catch(e) {
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = '➕ Create Request & Generate JD';
+  }
+}
+</script>
+</body>
+</html>

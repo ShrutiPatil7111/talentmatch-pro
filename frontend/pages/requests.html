@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>All Requests — TalentMatch Pro</title>
+  <link rel="stylesheet" href="/frontend/css/style.css" />
+</head>
+<body>
+
+<div class="layout">
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">🎯</div>
+      <h2>TalentMatch</h2>
+      <p>Pro — Internal Hiring</p>
+    </div>
+    <nav class="nav-section">
+      <div class="nav-label">Overview</div>
+      <a href="/" class="nav-link"><span class="nav-icon">📊</span><span>Dashboard</span></a>
+    </nav>
+    <nav class="nav-section">
+      <div class="nav-label">Project Manager</div>
+      <a href="create-request.html" class="nav-link"><span class="nav-icon">➕</span><span>New Request</span></a>
+      <a href="requests.html" class="nav-link active"><span class="nav-icon">📋</span><span>All Requests</span></a>
+    </nav>
+    <nav class="nav-section">
+      <div class="nav-label">RMG Team</div>
+      <a href="candidates.html" class="nav-link"><span class="nav-icon">👥</span><span>Candidates</span></a>
+      <a href="add-candidate.html" class="nav-link"><span class="nav-icon">🧑‍💼</span><span>Add Candidate</span></a>
+    </nav>
+    <nav class="nav-section">
+      <div class="nav-label">Matching</div>
+      <a href="match.html" class="nav-link"><span class="nav-icon">🔍</span><span>Find Matches</span></a>
+      <a href="selections.html" class="nav-link"><span class="nav-icon">✅</span><span>Selections</span></a>
+    </nav>
+  </aside>
+
+  <div class="main">
+    <div class="topbar">
+      <div>
+        <div class="topbar-title">All Resource Requests</div>
+        <div class="topbar-sub">View and manage all project resource requests</div>
+      </div>
+      <a href="create-request.html" class="btn btn-primary btn-sm">➕ New Request</a>
+    </div>
+
+    <div class="page-content">
+
+      <!-- Filter bar -->
+      <div class="flex items-center gap-12" style="margin-bottom:20px">
+        <input type="text" id="search-input" placeholder="🔍  Search by project or role..." style="max-width:320px" oninput="filterRequests()" />
+        <select id="status-filter" onchange="filterRequests()" style="max-width:180px">
+          <option value="">All Statuses</option>
+          <option value="pending">Pending</option>
+          <option value="fulfilled">Fulfilled</option>
+        </select>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Project Name</th>
+              <th>Role</th>
+              <th>Duration</th>
+              <th>Start Date</th>
+              <th>Resources</th>
+              <th>Keywords</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="requests-tbody">
+            <tr><td colspan="9">
+              <div class="empty-state"><div class="spinner"></div></div>
+            </td></tr>
+          </tbody>
+        </table>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<div id="toast-container"></div>
+
+<script src="/frontend/js/utils.js"></script>
+<script>
+let allRequests = [];
+
+async function loadRequests() {
+  try {
+    allRequests = await api.get('/requests');
+    renderRequests(allRequests);
+  } catch(e) {}
+}
+
+function renderRequests(list) {
+  const tbody = document.getElementById('requests-tbody');
+  if (!list.length) {
+    tbody.innerHTML = `<tr><td colspan="9">
+      <div class="empty-state">
+        <div class="empty-icon">📋</div>
+        <h3>No requests found</h3>
+        <p>Create a resource request to get started.</p>
+      </div>
+    </td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = list.map(r => `
+    <tr>
+      <td class="text-muted font-mono">#${r.id}</td>
+      <td><strong>${r.project_name}</strong></td>
+      <td>${r.required_role}</td>
+      <td>${r.project_duration}</td>
+      <td>${fmtDate(r.start_date)}</td>
+      <td style="text-align:center">${r.num_resources}</td>
+      <td><div class="tags">${renderTags(r.keywords)}</div></td>
+      <td>${statusBadge(r.status)}</td>
+      <td>
+        <div class="flex gap-8">
+          <button class="btn btn-outline btn-sm" onclick="viewJD(${r.id})">📄 JD</button>
+          ${r.status === 'pending' ? `<a href="match.html?req=${r.id}" class="btn btn-primary btn-sm">🔍 Match</a>` : ''}
+        </div>
+      </td>
+    </tr>
+  `).join('');
+}
+
+function filterRequests() {
+  const q = document.getElementById('search-input').value.toLowerCase();
+  const s = document.getElementById('status-filter').value;
+  const filtered = allRequests.filter(r => {
+    const matchText = r.project_name.toLowerCase().includes(q) || r.required_role.toLowerCase().includes(q);
+    const matchStatus = !s || r.status === s;
+    return matchText && matchStatus;
+  });
+  renderRequests(filtered);
+}
+
+async function viewJD(reqId) {
+  try {
+    const req = await api.get('/requests/' + reqId);
+    openModal(`
+      <div class="modal-header">
+        <div class="modal-title">📄 Job Description — ${req.project_name}</div>
+        <button class="modal-close" onclick="closeModal()">✕</button>
+      </div>
+      <div class="jd-preview">${req.job_description || 'No JD generated yet.'}</div>
+      <div style="margin-top:16px">
+        <a href="match.html?req=${req.id}" class="btn btn-primary btn-sm">🔍 Find Matching Candidates</a>
+      </div>
+    `);
+  } catch(e) {}
+}
+
+loadRequests();
+</script>
+</body>
+</html>

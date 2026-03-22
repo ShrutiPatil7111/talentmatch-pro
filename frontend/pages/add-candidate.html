@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Add Candidate — TalentMatch Pro</title>
+  <link rel="stylesheet" href="/frontend/css/style.css" />
+</head>
+<body>
+
+<div class="layout">
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">🎯</div>
+      <h2>TalentMatch</h2>
+      <p>Pro — Internal Hiring</p>
+    </div>
+    <nav class="nav-section">
+      <div class="nav-label">Overview</div>
+      <a href="/" class="nav-link"><span class="nav-icon">📊</span><span>Dashboard</span></a>
+    </nav>
+    <nav class="nav-section">
+      <div class="nav-label">Project Manager</div>
+      <a href="create-request.html" class="nav-link"><span class="nav-icon">➕</span><span>New Request</span></a>
+      <a href="requests.html" class="nav-link"><span class="nav-icon">📋</span><span>All Requests</span></a>
+    </nav>
+    <nav class="nav-section">
+      <div class="nav-label">RMG Team</div>
+      <a href="candidates.html" class="nav-link"><span class="nav-icon">👥</span><span>Candidates</span></a>
+      <a href="add-candidate.html" class="nav-link active"><span class="nav-icon">🧑‍💼</span><span>Add Candidate</span></a>
+    </nav>
+    <nav class="nav-section">
+      <div class="nav-label">Matching</div>
+      <a href="match.html" class="nav-link"><span class="nav-icon">🔍</span><span>Find Matches</span></a>
+      <a href="selections.html" class="nav-link"><span class="nav-icon">✅</span><span>Selections</span></a>
+    </nav>
+  </aside>
+
+  <div class="main">
+    <div class="topbar">
+      <div>
+        <div class="topbar-title">Add Candidate Profile</div>
+        <div class="topbar-sub">Register a new candidate into the talent pool</div>
+      </div>
+    </div>
+
+    <div class="page-content">
+      <div style="max-width:560px">
+
+        <div class="card">
+          <div class="card-title">🧑‍💼 Candidate Details</div>
+
+          <div class="form-grid cols-1">
+            <div class="form-group">
+              <label for="name">Full Name *</label>
+              <input type="text" id="name" placeholder="e.g. Priya Sharma" />
+            </div>
+
+            <div class="form-group">
+              <label for="experience">Years of Experience *</label>
+              <input type="number" id="experience" placeholder="e.g. 4" min="0" max="40" />
+            </div>
+
+            <div class="form-group">
+              <label for="skills">Skills *</label>
+              <textarea id="skills" placeholder="e.g. Python, Django, REST API, PostgreSQL, Docker, Git" rows="3"></textarea>
+              <span class="text-sm text-muted mt-8">Separate with commas. These are matched against JD keywords.</span>
+            </div>
+          </div>
+
+          <hr class="divider" />
+
+          <div class="flex gap-8">
+            <button class="btn btn-primary" onclick="addCandidate()" id="add-btn">
+              ✅ Add Candidate
+            </button>
+            <a href="candidates.html" class="btn btn-outline">👥 View All Candidates</a>
+          </div>
+        </div>
+
+        <!-- Success message area -->
+        <div id="success-box" style="display:none" class="card">
+          <div class="card-title text-success">✅ Candidate Added!</div>
+          <p style="color:var(--text-secondary);font-size:14px">The candidate has been added to the talent pool and is available for matching.</p>
+          <div class="flex gap-8 mt-16">
+            <button class="btn btn-primary btn-sm" onclick="addAnother()">➕ Add Another</button>
+            <a href="candidates.html" class="btn btn-outline btn-sm">👥 View All</a>
+            <a href="match.html" class="btn btn-outline btn-sm">🔍 Find Matches</a>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast-container"></div>
+
+<script src="/frontend/js/utils.js"></script>
+<script>
+async function addCandidate() {
+  const name = document.getElementById('name').value.trim();
+  const experience = parseInt(document.getElementById('experience').value);
+  const skills = document.getElementById('skills').value.trim();
+
+  if (!name || !skills || isNaN(experience)) {
+    showToast('Please fill in all fields', 'error');
+    return;
+  }
+
+  const btn = document.getElementById('add-btn');
+  btn.disabled = true;
+  btn.innerHTML = '<div class="spinner"></div> Adding...';
+
+  try {
+    await api.post('/candidates', { name, skills, experience });
+    showToast(`${name} added successfully!`, 'success');
+
+    // Show success box
+    document.getElementById('success-box').style.display = 'block';
+
+    // Clear form
+    document.getElementById('name').value = '';
+    document.getElementById('experience').value = '';
+    document.getElementById('skills').value = '';
+  } catch(e) {
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = '✅ Add Candidate';
+  }
+}
+
+function addAnother() {
+  document.getElementById('success-box').style.display = 'none';
+  document.getElementById('name').focus();
+}
+</script>
+</body>
+</html>

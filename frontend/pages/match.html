@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Find Matches — TalentMatch Pro</title>
+  <link rel="stylesheet" href="/frontend/css/style.css" />
+</head>
+<body>
+
+<div class="layout">
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">🎯</div>
+      <h2>TalentMatch</h2>
+      <p>Pro — Internal Hiring</p>
+    </div>
+    <nav class="nav-section">
+      <div class="nav-label">Overview</div>
+      <a href="/" class="nav-link"><span class="nav-icon">📊</span><span>Dashboard</span></a>
+    </nav>
+    <nav class="nav-section">
+      <div class="nav-label">Project Manager</div>
+      <a href="create-request.html" class="nav-link"><span class="nav-icon">➕</span><span>New Request</span></a>
+      <a href="requests.html" class="nav-link"><span class="nav-icon">📋</span><span>All Requests</span></a>
+    </nav>
+    <nav class="nav-section">
+      <div class="nav-label">RMG Team</div>
+      <a href="candidates.html" class="nav-link"><span class="nav-icon">👥</span><span>Candidates</span></a>
+      <a href="add-candidate.html" class="nav-link"><span class="nav-icon">🧑‍💼</span><span>Add Candidate</span></a>
+    </nav>
+    <nav class="nav-section">
+      <div class="nav-label">Matching</div>
+      <a href="match.html" class="nav-link active"><span class="nav-icon">🔍</span><span>Find Matches</span></a>
+      <a href="selections.html" class="nav-link"><span class="nav-icon">✅</span><span>Selections</span></a>
+    </nav>
+  </aside>
+
+  <div class="main">
+    <div class="topbar">
+      <div>
+        <div class="topbar-title">PM Dashboard — Find Matches</div>
+        <div class="topbar-sub">Select a request and view AI-matched candidates by skill percentage</div>
+      </div>
+    </div>
+
+    <div class="page-content">
+
+      <!-- Request Selector -->
+      <div class="card" style="margin-bottom:20px">
+        <div class="card-title">📋 Select Resource Request</div>
+        <div class="flex gap-12 items-center">
+          <select id="request-select" style="flex:1;max-width:480px" onchange="onRequestChange()">
+            <option value="">— Choose a pending request —</option>
+          </select>
+          <button class="btn btn-primary" onclick="findMatches()" id="match-btn" disabled>
+            🔍 Find Matches
+          </button>
+        </div>
+
+        <!-- Request Summary -->
+        <div id="req-summary" style="display:none;margin-top:16px;padding:14px;background:var(--bg);border-radius:var(--radius-sm);border:1px solid var(--border)">
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;font-size:13px">
+            <div><span class="text-muted">Project:</span> <strong id="rs-project">—</strong></div>
+            <div><span class="text-muted">Role:</span> <strong id="rs-role">—</strong></div>
+            <div><span class="text-muted">Duration:</span> <strong id="rs-duration">—</strong></div>
+            <div><span class="text-muted">Resources Needed:</span> <strong id="rs-num">—</strong></div>
+          </div>
+          <div style="margin-top:10px">
+            <span class="text-muted text-sm">Keywords:</span>
+            <div class="tags mt-8" id="rs-keywords"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Matching Results -->
+      <div id="results-section" style="display:none">
+        <div class="section-header">
+          <div>
+            <div class="section-title">🎯 Matching Candidates</div>
+            <div class="section-sub" id="match-sub">Sorted by match percentage — highest first</div>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Rank</th>
+                <th>Candidate</th>
+                <th>Skills</th>
+                <th>Experience</th>
+                <th>Match Score</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="match-tbody"></tbody>
+          </table>
+        </div>
+
+        <div style="margin-top:12px;padding:12px 16px;background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-sm);font-size:12px;color:var(--text-muted)">
+          💡 <strong>Matching Logic:</strong> Match % = (Keywords found in candidate skills) ÷ (Total JD keywords) × 100. 
+          Partial matches are also counted (e.g. "Python" matches "Python Flask").
+        </div>
+      </div>
+
+      <!-- Empty / Initial State -->
+      <div id="empty-state" class="empty-state" style="padding:60px 20px">
+        <div class="empty-icon">🎯</div>
+        <h3>Select a Request to Begin</h3>
+        <p>Choose a pending resource request above and click "Find Matches" to see the best-fit candidates.</p>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<div id="toast-container"></div>
+
+<script src="/frontend/js/utils.js"></script>
+<script>
+let currentRequestId = null;
+let allRequests = [];
+
+// Load pending requests into the dropdown
+async function loadRequests() {
+  try {
+    allRequests = await api.get('/requests');
+    const pending = allRequests.filter(r => r.status === 'pending');
+    const sel = document.getElementById('request-select');
+
+    if (!pending.length) {
+      sel.innerHTML = '<option value="">— No pending requests found —</option>';
+      return;
+    }
+
+    sel.innerHTML = '<option value="">— Choose a pending request —</option>' +
+      pending.map(r => `<option value="${r.id}">${r.project_name} · ${r.required_role}</option>`).join('');
+
+    // Auto-select if query param ?req=ID is in URL
+    const urlReqId = new URLSearchParams(location.search).get('req');
+    if (urlReqId) {
+      sel.value = urlReqId;
+      onRequestChange();
+      findMatches();
+    }
+  } catch(e) {}
+}
+
+function onRequestChange() {
+  const reqId = document.getElementById('request-select').value;
+  document.getElementById('match-btn').disabled = !reqId;
+
+  if (!reqId) {
+    document.getElementById('req-summary').style.display = 'none';
+    return;
+  }
+
+  const req = allRequests.find(r => r.id == reqId);
+  if (req) {
+    document.getElementById('rs-project').textContent = req.project_name;
+    document.getElementById('rs-role').textContent = req.required_role;
+    document.getElementById('rs-duration').textContent = req.project_duration;
+    document.getElementById('rs-num').textContent = req.num_resources;
+    document.getElementById('rs-keywords').innerHTML = renderTags(req.keywords);
+    document.getElementById('req-summary').style.display = 'block';
+  }
+
+  // Hide previous results
+  document.getElementById('results-section').style.display = 'none';
+  document.getElementById('empty-state').style.display = 'block';
+}
+
+async function findMatches() {
+  const reqId = document.getElementById('request-select').value;
+  if (!reqId) return;
+
+  currentRequestId = reqId;
+
+  const btn = document.getElementById('match-btn');
+  btn.disabled = true;
+  btn.innerHTML = '<div class="spinner"></div> Matching...';
+
+  try {
+    const data = await api.get('/match/' + reqId);
+    renderMatches(data.matches);
+    document.getElementById('results-section').style.display = 'block';
+    document.getElementById('empty-state').style.display = 'none';
+    document.getElementById('match-sub').textContent =
+      `${data.matches.length} candidate(s) evaluated — sorted by match %`;
+  } catch(e) {
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = '🔍 Find Matches';
+  }
+}
+
+function renderMatches(matches) {
+  const tbody = document.getElementById('match-tbody');
+
+  if (!matches.length) {
+    tbody.innerHTML = `<tr><td colspan="6">
+      <div class="empty-state">
+        <div class="empty-icon">🤷</div>
+        <h3>No candidates found</h3>
+        <p>Add candidates to the pool to enable matching.</p>
+      </div>
+    </td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = matches.map((c, i) => `
+    <tr>
+      <td>
+        <span style="font-weight:800;font-size:16px;color:${i === 0 ? 'var(--warning)' : i === 1 ? 'var(--text-muted)' : 'var(--text-muted)'}">
+          ${i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `#${i+1}`}
+        </span>
+      </td>
+      <td>
+        <div style="font-weight:700">${c.name}</div>
+        <div class="text-sm text-muted">${c.experience} yrs exp</div>
+      </td>
+      <td><div class="tags">${renderTags(c.skills)}</div></td>
+      <td>${c.experience} yr${c.experience !== 1 ? 's' : ''}</td>
+      <td>${matchBar(c.match_percentage)}</td>
+      <td>
+        ${c.match_percentage > 0
+          ? `<button class="btn btn-success btn-sm" onclick="selectCandidate(${c.id}, '${c.name}')">✅ Select</button>`
+          : `<span class="text-muted text-sm">No match</span>`
+        }
+      </td>
+    </tr>
+  `).join('');
+}
+
+async function selectCandidate(candId, candName) {
+  if (!confirm(`Select ${candName} for this request?\nThis will mark the request as fulfilled.`)) return;
+
+  try {
+    await api.post('/select', {
+      request_id: parseInt(currentRequestId),
+      candidate_id: candId
+    });
+
+    showToast(`${candName} selected! Request marked as fulfilled. ✅`, 'success');
+
+    // Reload page after short delay
+    setTimeout(() => location.href = 'selections.html', 1500);
+  } catch(e) {}
+}
+
+loadRequests();
+</script>
+</body>
+</html>

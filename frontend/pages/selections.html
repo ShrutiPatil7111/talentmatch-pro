@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Selections — TalentMatch Pro</title>
+  <link rel="stylesheet" href="/frontend/css/style.css" />
+</head>
+<body>
+
+<div class="layout">
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">🎯</div>
+      <h2>TalentMatch</h2>
+      <p>Pro — Internal Hiring</p>
+    </div>
+    <nav class="nav-section">
+      <div class="nav-label">Overview</div>
+      <a href="/" class="nav-link"><span class="nav-icon">📊</span><span>Dashboard</span></a>
+    </nav>
+    <nav class="nav-section">
+      <div class="nav-label">Project Manager</div>
+      <a href="create-request.html" class="nav-link"><span class="nav-icon">➕</span><span>New Request</span></a>
+      <a href="requests.html" class="nav-link"><span class="nav-icon">📋</span><span>All Requests</span></a>
+    </nav>
+    <nav class="nav-section">
+      <div class="nav-label">RMG Team</div>
+      <a href="candidates.html" class="nav-link"><span class="nav-icon">👥</span><span>Candidates</span></a>
+      <a href="add-candidate.html" class="nav-link"><span class="nav-icon">🧑‍💼</span><span>Add Candidate</span></a>
+    </nav>
+    <nav class="nav-section">
+      <div class="nav-label">Matching</div>
+      <a href="match.html" class="nav-link"><span class="nav-icon">🔍</span><span>Find Matches</span></a>
+      <a href="selections.html" class="nav-link active"><span class="nav-icon">✅</span><span>Selections</span></a>
+    </nav>
+  </aside>
+
+  <div class="main">
+    <div class="topbar">
+      <div>
+        <div class="topbar-title">Selection History</div>
+        <div class="topbar-sub">All fulfilled requests and selected candidates</div>
+      </div>
+    </div>
+
+    <div class="page-content">
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Project</th>
+              <th>Role</th>
+              <th>Selected Candidate</th>
+              <th>Candidate Skills</th>
+              <th>Selected On</th>
+            </tr>
+          </thead>
+          <tbody id="selections-tbody">
+            <tr><td colspan="6">
+              <div class="empty-state"><div class="spinner"></div></div>
+            </td></tr>
+          </tbody>
+        </table>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<div id="toast-container"></div>
+
+<script src="/frontend/js/utils.js"></script>
+<script>
+async function loadSelections() {
+  try {
+    const data = await api.get('/selections');
+    const tbody = document.getElementById('selections-tbody');
+
+    if (!data.length) {
+      tbody.innerHTML = `<tr><td colspan="6">
+        <div class="empty-state">
+          <div class="empty-icon">✅</div>
+          <h3>No selections yet</h3>
+          <p>Once you select a candidate for a request, it will appear here.</p>
+        </div>
+      </td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = data.map(s => `
+      <tr>
+        <td class="text-muted font-mono">#${s.id}</td>
+        <td><strong>${s.project_name}</strong></td>
+        <td>${s.required_role}</td>
+        <td>
+          <div style="display:flex;align-items:center;gap:8px">
+            <span style="font-size:20px">👤</span>
+            <strong>${s.candidate_name}</strong>
+          </div>
+        </td>
+        <td><div class="tags">${renderTags(s.skills)}</div></td>
+        <td class="text-muted text-sm">${fmtDate(s.selected_at)}</td>
+      </tr>
+    `).join('');
+  } catch(e) {}
+}
+
+loadSelections();
+</script>
+</body>
+</html>

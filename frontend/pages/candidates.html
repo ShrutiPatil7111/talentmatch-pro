@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Candidates — TalentMatch Pro</title>
+  <link rel="stylesheet" href="/frontend/css/style.css" />
+</head>
+<body>
+
+<div class="layout">
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">🎯</div>
+      <h2>TalentMatch</h2>
+      <p>Pro — Internal Hiring</p>
+    </div>
+    <nav class="nav-section">
+      <div class="nav-label">Overview</div>
+      <a href="/" class="nav-link"><span class="nav-icon">📊</span><span>Dashboard</span></a>
+    </nav>
+    <nav class="nav-section">
+      <div class="nav-label">Project Manager</div>
+      <a href="create-request.html" class="nav-link"><span class="nav-icon">➕</span><span>New Request</span></a>
+      <a href="requests.html" class="nav-link"><span class="nav-icon">📋</span><span>All Requests</span></a>
+    </nav>
+    <nav class="nav-section">
+      <div class="nav-label">RMG Team</div>
+      <a href="candidates.html" class="nav-link active"><span class="nav-icon">👥</span><span>Candidates</span></a>
+      <a href="add-candidate.html" class="nav-link"><span class="nav-icon">🧑‍💼</span><span>Add Candidate</span></a>
+    </nav>
+    <nav class="nav-section">
+      <div class="nav-label">Matching</div>
+      <a href="match.html" class="nav-link"><span class="nav-icon">🔍</span><span>Find Matches</span></a>
+      <a href="selections.html" class="nav-link"><span class="nav-icon">✅</span><span>Selections</span></a>
+    </nav>
+  </aside>
+
+  <div class="main">
+    <div class="topbar">
+      <div>
+        <div class="topbar-title">Candidate Pool</div>
+        <div class="topbar-sub">All registered candidates available for matching</div>
+      </div>
+      <a href="add-candidate.html" class="btn btn-primary btn-sm">➕ Add Candidate</a>
+    </div>
+
+    <div class="page-content">
+
+      <!-- Filter -->
+      <div class="flex items-center gap-12" style="margin-bottom:20px">
+        <input type="text" id="search-input" placeholder="🔍  Search by name or skill..." style="max-width:320px" oninput="filterCandidates()" />
+        <select id="status-filter" onchange="filterCandidates()" style="max-width:180px">
+          <option value="">All Statuses</option>
+          <option value="available">Available</option>
+          <option value="allocated">Allocated</option>
+        </select>
+        <span id="count-label" class="text-sm text-muted"></span>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Name</th>
+              <th>Skills</th>
+              <th>Experience</th>
+              <th>Status</th>
+              <th>Added</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="candidates-tbody">
+            <tr><td colspan="7">
+              <div class="empty-state"><div class="spinner"></div></div>
+            </td></tr>
+          </tbody>
+        </table>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<div id="toast-container"></div>
+
+<script src="/frontend/js/utils.js"></script>
+<script>
+let allCandidates = [];
+
+async function loadCandidates() {
+  try {
+    allCandidates = await api.get('/candidates');
+    renderCandidates(allCandidates);
+  } catch(e) {}
+}
+
+function renderCandidates(list) {
+  const tbody = document.getElementById('candidates-tbody');
+  document.getElementById('count-label').textContent = `${list.length} candidate${list.length !== 1 ? 's' : ''}`;
+
+  if (!list.length) {
+    tbody.innerHTML = `<tr><td colspan="7">
+      <div class="empty-state">
+        <div class="empty-icon">👥</div>
+        <h3>No candidates yet</h3>
+        <p>Add candidates to start matching them to requests.</p>
+      </div>
+    </td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = list.map(c => `
+    <tr>
+      <td class="text-muted font-mono">#${c.id}</td>
+      <td><strong>${c.name}</strong></td>
+      <td><div class="tags">${renderTags(c.skills)}</div></td>
+      <td>${c.experience} yr${c.experience !== 1 ? 's' : ''}</td>
+      <td>${statusBadge(c.status)}</td>
+      <td class="text-muted text-sm">${fmtDate(c.created_at)}</td>
+      <td>
+        <button class="btn btn-danger btn-sm" onclick="deleteCandidate(${c.id}, '${c.name}')">🗑️</button>
+      </td>
+    </tr>
+  `).join('');
+}
+
+function filterCandidates() {
+  const q = document.getElementById('search-input').value.toLowerCase();
+  const s = document.getElementById('status-filter').value;
+  const filtered = allCandidates.filter(c => {
+    const matchText = c.name.toLowerCase().includes(q) || c.skills.toLowerCase().includes(q);
+    const matchStatus = !s || c.status === s;
+    return matchText && matchStatus;
+  });
+  renderCandidates(filtered);
+}
+
+async function deleteCandidate(id, name) {
+  if (!confirm(`Delete candidate "${name}"? This cannot be undone.`)) return;
+  try {
+    await api.delete('/candidates/' + id);
+    showToast(`${name} removed`, 'info');
+    loadCandidates();
+  } catch(e) {}
+}
+
+loadCandidates();
+</script>
+</body>
+</html>

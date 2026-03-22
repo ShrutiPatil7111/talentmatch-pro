@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard — TalentMatch Pro</title>
+  <link rel="stylesheet" href="/frontend/css/style.css" />
+</head>
+<body>
+
+<div class="layout">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">🎯</div>
+      <h2>TalentMatch</h2>
+      <p>Pro — Internal Hiring</p>
+    </div>
+    <nav class="nav-section">
+      <div class="nav-label">Overview</div>
+      <a href="/" class="nav-link active"><span class="nav-icon">📊</span><span>Dashboard</span></a>
+    </nav>
+    <nav class="nav-section">
+      <div class="nav-label">Project Manager</div>
+      <a href="/pages/create-request.html" class="nav-link"><span class="nav-icon">➕</span><span>New Request</span></a>
+      <a href="/pages/requests.html" class="nav-link"><span class="nav-icon">📋</span><span>All Requests</span></a>
+    </nav>
+    <nav class="nav-section">
+      <div class="nav-label">RMG Team</div>
+      <a href="/pages/candidates.html" class="nav-link"><span class="nav-icon">👥</span><span>Candidates</span></a>
+      <a href="/pages/add-candidate.html" class="nav-link"><span class="nav-icon">🧑‍💼</span><span>Add Candidate</span></a>
+    </nav>
+    <nav class="nav-section">
+      <div class="nav-label">Matching</div>
+      <a href="/pages/match.html" class="nav-link"><span class="nav-icon">🔍</span><span>Find Matches</span></a>
+      <a href="/pages/selections.html" class="nav-link"><span class="nav-icon">✅</span><span>Selections</span></a>
+    </nav>
+  </aside>
+
+  <!-- Main -->
+  <div class="main">
+    <div class="topbar">
+      <div>
+        <div class="topbar-title">Dashboard</div>
+        <div class="topbar-sub">TalentMatch Pro — Internal Resource Management</div>
+      </div>
+      <span class="topbar-badge">MVP v1.0</span>
+    </div>
+
+    <div class="page-content">
+
+      <!-- Stats Grid -->
+      <div class="stats-grid" id="stats-grid">
+        <div class="stat-card accent">
+          <div class="stat-icon">📋</div>
+          <div class="stat-value" id="stat-total">—</div>
+          <div class="stat-label">Total Requests</div>
+        </div>
+        <div class="stat-card success">
+          <div class="stat-icon">✅</div>
+          <div class="stat-value" id="stat-fulfilled">—</div>
+          <div class="stat-label">Fulfilled</div>
+        </div>
+        <div class="stat-card warning">
+          <div class="stat-icon">⏳</div>
+          <div class="stat-value" id="stat-pending">—</div>
+          <div class="stat-label">Pending</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">👥</div>
+          <div class="stat-value" id="stat-candidates">—</div>
+          <div class="stat-label">Candidates</div>
+        </div>
+      </div>
+
+      <!-- Quick Actions -->
+      <div class="section-header">
+        <div>
+          <div class="section-title">Quick Actions</div>
+          <div class="section-sub">Get started quickly</div>
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-bottom:28px">
+        <a href="/pages/create-request.html" class="card" style="text-decoration:none;cursor:pointer;display:flex;gap:14px;align-items:center">
+          <div style="font-size:28px">➕</div>
+          <div>
+            <div style="font-weight:700;font-size:14px">Create Request</div>
+            <div class="text-muted text-sm mt-8">New resource requirement</div>
+          </div>
+        </a>
+        <a href="/pages/add-candidate.html" class="card" style="text-decoration:none;cursor:pointer;display:flex;gap:14px;align-items:center">
+          <div style="font-size:28px">🧑‍💼</div>
+          <div>
+            <div style="font-weight:700;font-size:14px">Add Candidate</div>
+            <div class="text-muted text-sm mt-8">Register new profile</div>
+          </div>
+        </a>
+        <a href="/pages/match.html" class="card" style="text-decoration:none;cursor:pointer;display:flex;gap:14px;align-items:center">
+          <div style="font-size:28px">🔍</div>
+          <div>
+            <div style="font-weight:700;font-size:14px">Find Matches</div>
+            <div class="text-muted text-sm mt-8">Match candidates to requests</div>
+          </div>
+        </a>
+        <div class="card" style="cursor:pointer;display:flex;gap:14px;align-items:center" onclick="seedData()">
+          <div style="font-size:28px">🌱</div>
+          <div>
+            <div style="font-weight:700;font-size:14px">Seed Sample Data</div>
+            <div class="text-muted text-sm mt-8">Load test candidates</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Recent Requests -->
+      <div class="section-header">
+        <div>
+          <div class="section-title">Recent Requests</div>
+          <div class="section-sub">Latest resource requests</div>
+        </div>
+        <a href="/pages/requests.html" class="btn btn-outline btn-sm">View All</a>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Project</th>
+              <th>Role</th>
+              <th>Start Date</th>
+              <th>Resources</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="recent-requests">
+            <tr><td colspan="5"><div class="empty-state"><div class="spinner"></div></div></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+    </div><!-- /page-content -->
+  </div><!-- /main -->
+</div><!-- /layout -->
+
+<div id="toast-container"></div>
+
+<script src="/frontend/js/utils.js"></script>
+<script>
+async function loadDashboard() {
+  try {
+    const data = await api.get('/dashboard');
+    document.getElementById('stat-total').textContent = data.total_requests;
+    document.getElementById('stat-fulfilled').textContent = data.fulfilled_requests;
+    document.getElementById('stat-pending').textContent = data.pending_requests;
+    document.getElementById('stat-candidates').textContent = data.total_candidates;
+  } catch(e) {}
+}
+
+async function loadRecentRequests() {
+  try {
+    const data = await api.get('/requests');
+    const tbody = document.getElementById('recent-requests');
+    const recent = data.slice(0, 5);
+
+    if (!recent.length) {
+      tbody.innerHTML = `<tr><td colspan="5">
+        <div class="empty-state">
+          <div class="empty-icon">📋</div>
+          <h3>No requests yet</h3>
+          <p>Create your first resource request to get started.</p>
+        </div>
+      </td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = recent.map(r => `
+      <tr>
+        <td><strong>${r.project_name}</strong></td>
+        <td>${r.required_role}</td>
+        <td>${fmtDate(r.start_date)}</td>
+        <td>${r.num_resources}</td>
+        <td>${statusBadge(r.status)}</td>
+      </tr>
+    `).join('');
+  } catch(e) {}
+}
+
+async function seedData() {
+  try {
+    const res = await api.post('/seed', {});
+    showToast(res.message, 'success');
+    loadDashboard();
+  } catch(e) {}
+}
+
+loadDashboard();
+loadRecentRequests();
+</script>
+</body>
+</html>
